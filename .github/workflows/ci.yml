@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  firmware:
+    runs-on: ubuntu-latest
+    container: ghcr.io/esphome/esphome:2026.10.0
+    defaults:
+      run:
+        working-directory: esphome
+    steps:
+      - uses: actions/checkout@v4
+      - name: Placeholder secrets
+        run: |
+          cp secrets.yaml.example secrets.yaml
+          sed -i "s|^dmx_controller_api_key:.*|dmx_controller_api_key: \"$(head -c 32 /dev/urandom | base64)\"|" secrets.yaml
+      - run: esphome config dmx-controller.yaml > /dev/null
+      - run: esphome compile dmx-controller.yaml
+      - name: Collect firmware
+        run: |
+          mkdir -p ../firmware
+          find .esphome/build -name 'firmware.factory.bin' -o -name 'firmware.ota.bin' | xargs -I{} cp {} ../firmware/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware-esp32
+          path: firmware/

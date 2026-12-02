@@ -1,0 +1,47 @@
+# Example device: ESP32 DMX controller with four 8-channel RGBW PAR lights and the party animation.
+# Copy this file and the dmx-controller/ folder into your ESPHome config directory and adjust it.
+#
+# Fixture layout below = the common cheap 8-channel RGBW PAR ("DMX 2" / 8CH mode):
+#   1 master dimmer, 2 red, 3 green, 4 blue, 5 white, 6 strobe (0-15 off),
+#   7 macro (0-3 = DMX control, higher = built-in programs / sound mode), 8 program speed
+# Set the fixtures to addresses 1, 9, 17 and 25. Different fixture? Change the ch_* values
+# (channel numbers from its manual) or use the "DMX Test Channel/Value" entities to find them.
+
+substitutions:
+  name: dmx-controller
+  friendly_name: DMX Controller
+  # Optional overrides (defaults in dmx-controller/core.yaml):
+  # dmx_tx_pin: GPIO17
+  # dmx_rx_pin: GPIO16
+  # dmx_break_us: "176"
+
+packages:
+  core: !include dmx-controller/core.yaml
+  party: !include dmx-controller/party.yaml
+  fx1: !include
+    file: dmx-controller/fixture-rgbw.yaml
+    vars: {n: 1, address: 1, ch_dimmer: 1, ch_r: 2, ch_g: 3, ch_b: 4, ch_w: 5, ch_strobe: 6, ch_mode: 7, ch_speed: 8, dimmer_default: 255, mode_default: 0}
+  fx2: !include
+    file: dmx-controller/fixture-rgbw.yaml
+    vars: {n: 2, address: 9, ch_dimmer: 1, ch_r: 2, ch_g: 3, ch_b: 4, ch_w: 5, ch_strobe: 6, ch_mode: 7, ch_speed: 8, dimmer_default: 255, mode_default: 0}
+  fx3: !include
+    file: dmx-controller/fixture-rgbw.yaml
+    vars: {n: 3, address: 17, ch_dimmer: 1, ch_r: 2, ch_g: 3, ch_b: 4, ch_w: 5, ch_strobe: 6, ch_mode: 7, ch_speed: 8, dimmer_default: 255, mode_default: 0}
+  fx4: !include
+    file: dmx-controller/fixture-rgbw.yaml
+    vars: {n: 4, address: 25, ch_dimmer: 1, ch_r: 2, ch_g: 3, ch_b: 4, ch_w: 5, ch_strobe: 6, ch_mode: 7, ch_speed: 8, dimmer_default: 255, mode_default: 0}
+
+api:
+  encryption:
+    # Generate with: openssl rand -base64 32
+    key: !secret dmx_controller_api_key
+
+ota:
+  - platform: esphome
+    password: !secret dmx_controller_ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    password: !secret dmx_controller_ap_password

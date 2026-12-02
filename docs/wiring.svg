@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 900" font-family="DejaVu Sans, Arial, sans-serif" font-size="15">
+<rect width="1400" height="900" fill="#fff"/>
+<text x="30" y="40" font-size="26" font-weight="bold">ESPHome DMX controller – wiring</text>
+<text x="30" y="66" fill="#555">ESP32 DevKit + TTL→RS485 module (automatic flow control) + DMX pigtail cable (XLR female on one end)</text>
+
+<!-- ESP32 -->
+<rect x="40" y="110" width="300" height="360" rx="10" fill="#1f3b57"/>
+<text x="190" y="145" fill="#fff" font-size="20" text-anchor="middle" font-weight="bold">ESP32 DevKit</text>
+<rect x="150" y="440" width="80" height="40" rx="4" fill="#999"/><text x="190" y="466" text-anchor="middle" font-size="13">USB</text>
+<text x="190" y="505" text-anchor="middle" fill="#333" font-size="13">5 V USB power supply (≥1 A)</text>
+<g fill="#fff" font-size="16">
+<circle cx="330" cy="200" r="7" fill="#e33"/><text x="315" y="205" text-anchor="end">3V3</text>
+<circle cx="330" cy="250" r="7" fill="#222" stroke="#fff"/><text x="315" y="255" text-anchor="end">GND</text>
+<circle cx="330" cy="300" r="7" fill="#2a2"/><text x="315" y="305" text-anchor="end">GPIO17 (TX2)</text>
+<circle cx="330" cy="350" r="7" fill="#e90"/><text x="315" y="355" text-anchor="end">GPIO16 (RX2)</text>
+</g>
+
+<!-- wires ESP -> module -->
+<g stroke-width="4" fill="none">
+<path d="M337 200 H560" stroke="#e33"/>
+<path d="M337 250 H560" stroke="#222"/>
+<path d="M337 300 H560" stroke="#2a2"/>
+<path d="M337 350 H560" stroke="#e90"/>
+</g>
+<g font-size="13" fill="#333">
+<text x="445" y="192" text-anchor="middle">red</text><text x="445" y="242" text-anchor="middle">black</text>
+<text x="445" y="292" text-anchor="middle">green = DMX data</text><text x="445" y="342" text-anchor="middle">orange (optional)</text>
+</g>
+
+<!-- RS485 module -->
+<rect x="560" y="160" width="260" height="230" rx="8" fill="#1d5fa8"/>
+<text x="690" y="410" text-anchor="middle" font-weight="bold">RS485 module</text>
+<g fill="#fff" font-size="16">
+<circle cx="567" cy="200" r="7" fill="#e33"/><text x="582" y="205">VCC</text>
+<circle cx="567" cy="250" r="7" fill="#222" stroke="#fff"/><text x="582" y="255">GND</text>
+<circle cx="567" cy="300" r="7" fill="#2a2"/><text x="582" y="305">TXD</text>
+<circle cx="567" cy="350" r="7" fill="#e90"/><text x="582" y="355">RXD</text>
+<text x="800" y="215" text-anchor="end">A+</text>
+<text x="800" y="275" text-anchor="end">GND/地</text>
+<text x="800" y="335" text-anchor="end">B−</text>
+</g>
+<rect x="808" y="195" width="24" height="160" fill="#2b8a3e"/>
+<circle cx="820" cy="210" r="7" fill="#ccc"/><circle cx="820" cy="270" r="7" fill="#ccc"/><circle cx="820" cy="330" r="7" fill="#ccc"/>
+
+<!-- DMX cable -->
+<g stroke-width="5" fill="none">
+<path d="M827 210 H930 V215 H1040" stroke="#c0392b"/>
+<path d="M827 270 H1040" stroke="#777" stroke-dasharray="8 5"/>
+<path d="M827 330 H930 V325 H1040" stroke="#2c6fbb"/>
+</g>
+<g font-size="13" fill="#333">
+<text x="935" y="200" text-anchor="middle">core → XLR pin 3 (Data+)</text>
+<text x="935" y="260" text-anchor="middle">shield → XLR pin 1</text>
+<text x="935" y="355" text-anchor="middle">core → XLR pin 2 (Data−)</text>
+</g>
+<rect x="1040" y="190" width="70" height="160" rx="8" fill="#444"/>
+<path d="M1110 270 H1200" stroke="#111" stroke-width="16"/>
+<rect x="1200" y="235" width="90" height="70" rx="25" fill="#888"/>
+<text x="1245" y="276" text-anchor="middle" font-size="13" fill="#fff">XLR</text>
+<text x="1245" y="330" text-anchor="middle" font-size="13">female connector</text>
+<text x="1075" y="380" text-anchor="middle" font-size="13">strain relief</text>
+<text x="1260" y="160" font-size="13" fill="#333" text-anchor="middle">pin numbers are tiny,</text>
+<text x="1260" y="176" font-size="13" fill="#333" text-anchor="middle">on the insert – check the core</text>
+<text x="1260" y="192" font-size="13" fill="#333" text-anchor="middle">with a multimeter!</text>
+
+<!-- Daisy chain -->
+<text x="30" y="560" font-size="20" font-weight="bold">Daisy chain</text>
+<g font-size="14">
+<rect x="40" y="590" width="170" height="80" rx="8" fill="#1d5fa8"/><text x="125" y="636" fill="#fff" text-anchor="middle">Controller</text>
+<g id="fx">
+</g>
+<rect x="290" y="590" width="200" height="80" rx="8" fill="#555"/><text x="390" y="618" fill="#fff" text-anchor="middle">Fixture 1</text><text x="390" y="640" fill="#ddd" text-anchor="middle" font-size="12">address 001</text><text x="390" y="660" fill="#ddd" text-anchor="middle" font-size="12">IN ◀  ▶ OUT</text>
+<rect x="560" y="590" width="200" height="80" rx="8" fill="#555"/><text x="660" y="618" fill="#fff" text-anchor="middle">Fixture 2</text><text x="660" y="640" fill="#ddd" text-anchor="middle" font-size="12">address 009</text><text x="660" y="660" fill="#ddd" text-anchor="middle" font-size="12">IN ◀  ▶ OUT</text>
+<rect x="830" y="590" width="200" height="80" rx="8" fill="#555"/><text x="930" y="618" fill="#fff" text-anchor="middle">Fixture 3</text><text x="930" y="640" fill="#ddd" text-anchor="middle" font-size="12">address 017</text><text x="930" y="660" fill="#ddd" text-anchor="middle" font-size="12">IN ◀  ▶ OUT</text>
+<rect x="1100" y="590" width="200" height="80" rx="8" fill="#555"/><text x="1200" y="618" fill="#fff" text-anchor="middle">Fixture 4</text><text x="1200" y="640" fill="#ddd" text-anchor="middle" font-size="12">address 025</text><text x="1200" y="660" fill="#ddd" text-anchor="middle" font-size="12">IN ◀  ▶ OUT</text>
+</g>
+<g stroke="#111" stroke-width="6"><path d="M210 630 H290"/><path d="M490 630 H560"/><path d="M760 630 H830"/><path d="M1030 630 H1100"/><path d="M1300 630 H1340"/></g>
+<rect x="1335" y="612" width="40" height="36" rx="8" fill="#d4a017"/><text x="1355" y="700" text-anchor="middle" font-size="13">120 Ω</text><text x="1355" y="716" text-anchor="middle" font-size="12">pin 2↔3</text>
+<g font-size="12" fill="#333"><text x="250" y="690" text-anchor="middle">pigtail cable</text><text x="525" y="690" text-anchor="middle">DMX cable</text><text x="795" y="690" text-anchor="middle">DMX cable</text><text x="1065" y="690" text-anchor="middle">DMX cable</text></g>
+
+<!-- notes -->
+<g font-size="14" fill="#222">
+<text x="40" y="770">• Power the module from 3V3 (not 5 V) so the logic levels match the ESP32.   • TXD/RXD labels vary between modules: if nothing reacts,</text>
+<text x="40" y="792">  swap dmx_tx_pin/dmx_rx_pin in the YAML (that is why both lines are wired) – no resoldering. Do NOT use TX0/RX0 (logger/USB).</text>
+<text x="40" y="814">• Termination: solder a 120 Ω (¼ W) resistor between pins 2 and 3 of a male XLR and plug it into DMX OUT of the last fixture.</text>
+<text x="40" y="836">• Addresses 8 apart (1, 9, 17, 25) for 8-channel fixtures. More channels? Spacing = channel count, adjust the YAML.</text>
+<text x="40" y="858">• Use 110 Ω DMX cable, not microphone cable. Brown/blue (or other) core colors are not standardized – if nothing reacts, swap A+ and B−.</text>
+</g>
+</svg>

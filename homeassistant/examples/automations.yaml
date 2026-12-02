@@ -1,0 +1,96 @@
+# Example Home Assistant automations for the ESPHome DMX controller.
+# Entity ids assume the example device (name: dmx-controller, English labels). Adjust them to yours.
+#
+# Setup: the fixtures are on a smart plug (their fans are audible), the ESP32 is powered separately
+# and stays on, so it is always reachable and starts sending DMX the moment the fixtures boot.
+
+# 1) Party mode: plug on -> wait for the fixtures to boot -> start the animation.
+#    Party off: stop the animation, fade the fixtures out, then cut their power.
+- id: dmx_party
+  alias: "DMX: party mode"
+  mode: restart
+  triggers:
+    - trigger: state
+      entity_id: input_boolean.party_mode        # your party mode helper
+      to: ["on", "off"]
+  actions:
+    - choose:
+        - conditions:
+            - condition: state
+              entity_id: input_boolean.party_mode
+              state: "on"
+          sequence:
+            - action: switch.turn_on
+              target:
+                entity_id: switch.dmx_fixture_plug   # smart plug of the fixtures
+            - delay: "00:00:05"                      # fixtures boot
+            - action: switch.turn_on
+              target:
+                entity_id: switch.dmx_controller_party_animation
+      default:
+        - action: switch.turn_off
+          target:
+            entity_id: switch.dmx_controller_party_animation
+        - action: light.turn_off
+          target:
+            entity_id:
+              - light.dmx_controller_fixture_1
+              - light.dmx_controller_fixture_2
+              - light.dmx_controller_fixture_3
+              - light.dmx_controller_fixture_4
+          data:
+            transition: 3
+        - delay: "00:00:05"
+        - action: switch.turn_off
+          target:
+            entity_id: switch.dmx_fixture_plug
+
+# 2) Power follows the lights outside party mode: plug on when any fixture is switched on,
+#    plug off after all fixtures have been off for 2 minutes (no fan noise when nothing is lit).
+- id: dmx_fixture_power
+  alias: "DMX: fixture power follows the lights"
+  mode: restart
+  triggers:
+    - trigger: state
+      entity_id:
+        - light.dmx_controller_fixture_1
+        - light.dmx_controller_fixture_2
+        - light.dmx_controller_fixture_3
+        - light.dmx_controller_fixture_4
+      to: "on"
+      id: any_on
+    - trigger: state
+      entity_id:
+        - light.dmx_controller_fixture_1
+        - light.dmx_controller_fixture_2
+        - light.dmx_controller_fixture_3
+        - light.dmx_controller_fixture_4
+      to: "off"
+      for: "00:02:00"
+      id: all_off
+  actions:
+    - choose:
+        - conditions:
+            - condition: trigger
+              id: any_on
+          sequence:
+            - action: switch.turn_on
+              target:
+                entity_id: switch.dmx_fixture_plug
+        - conditions:
+            - condition: trigger
+              id: all_off
+            - condition: state                      # all four are off
+              entity_id:
+                - light.dmx_controller_fixture_1
+                - light.dmx_controller_fixture_2
+                - light.dmx_controller_fixture_3
+                - light.dmx_controller_fixture_4
+              state: "off"
+            - condition: state
+              entity_id: input_boolean.party_mode
+              state: "off"
+          sequence:
+            - action: switch.turn_off
+              target:
+                entity_id: switch.dmx_fixture_plug

@@ -1,0 +1,193 @@
+# ESPHome DMX controller – core package.
+# ESP32 + TTL->RS485 module drives a DMX512 universe. Include this package from your device file
+# (see ../dmx-controller.yaml) together with one fixture-rgbw.yaml per fixture and optionally party.yaml.
+#
+# All labels are substitutions, so you can rename every entity (e.g. to German) in your device file.
+
+substitutions:
+  # --- hardware ---
+  dmx_tx_pin: GPIO17            # ESP32 TX2 -> RS485 module TXD/DI (swap with rx if nothing reacts)
+  dmx_rx_pin: GPIO16            # ESP32 RX2 -> RS485 module RXD/RO (unused, wired so a swap is software-only)
+  status_led_pin: GPIO2         # on-board LED of most ESP32 DevKits
+  # --- DMX timing ---
+  dmx_frame_channels: "64"      # channels sent per frame (short frames keep the main loop responsive)
+  dmx_refresh_ms: "100"         # keep-alive interval; changes are sent immediately
+  dmx_break_us: "176"           # break length; the 92 µs minimum was too short for cheap PAR lights
+  dmx_mab_us: "24"              # mark-after-break
+  # --- labels ---
+  label_group_party: "Party"
+  label_group_fixtures: "Fixtures"
+  label_group_fixture_functions: "Fixture functions"
+  label_group_test: "DMX test"
+  label_group_system: "System"
+  label_fixture: "Fixture"
+  label_master: "Master Dimmer"
+  label_strobe: "Strobe (fixture)"
+  label_macro: "Macro (fixture)"
+  label_speed: "Speed (fixture)"
+  label_fx_strobe: "Strobe"
+  label_fx_flicker: "Flicker"
+  label_fx_random_slow: "Random Color Slow"
+  label_fx_random_fast: "Random Color Fast"
+  label_fx_pulse: "Pulse"
+  label_test_channel: "DMX Test Channel"
+  label_test_value: "DMX Test Value"
+  label_all_off: "All Fixtures Off"
+  label_status_led: "Status LED"
+  label_restart: "Restart"
+  label_wifi_signal: "WiFi Signal"
+  label_uptime: "Uptime"
+  label_ip: "IP Address"
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  project:
+    name: martpp.esphome-dmx-controller
+    version: "1.0.0"
+  on_boot:
+    priority: 200
+    then:
+      - lambda: id(dmx).set_channel_used(${dmx_frame_channels});
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+external_components:
+  - source:
+      type: git
+      url: https://github.com/andyboeh/esphome-dmx512
+      ref: 648f03c0c6ce822dce74cca97087d03253ab2753
+    components: [dmx512]
+
+logger:
+  level: INFO                   # DEBUG logs every DMX write
+
+captive_portal:
+
+web_server:
+  port: 80
+  version: 3
+  local: true                   # UI assets in flash, works without internet
+  sorting_groups:
+    - id: grp_party
+      name: "${label_group_party}"
+      sorting_weight: 5
+    - id: grp_lights
+      name: "${label_group_fixtures}"
+      sorting_weight: 10
+    - id: grp_fx
+      name: "${label_group_fixture_functions}"
+      sorting_weight: 20
+    - id: grp_test
+      name: "${label_group_test}"
+      sorting_weight: 30
+    - id: grp_sys
+      name: "${label_group_system}"
+      sorting_weight: 40
+
+uart:
+  id: dmx_uart
+  baud_rate: 250000
+  stop_bits: 2
+  data_bits: 8
+  parity: NONE
+  tx_pin:
+    number: ${dmx_tx_pin}
+    allow_other_uses: true
+  rx_pin: ${dmx_rx_pin}
+
+dmx512:
+  id: dmx
+  uart_id: dmx_uart
+  tx_pin:
+    number: ${dmx_tx_pin}
+    allow_other_uses: true
+  uart_num: 1                   # UART0 belongs to the logger, so this UART is UART1
+  periodic_update: true
+  update_interval: ${dmx_refresh_ms}
+  custom_break_len: ${dmx_break_us}
+  custom_mab_len: ${dmx_mab_us}
+
+# --- raw channel tester: set any channel (1..dmx_frame_channels) to find a fixture's layout ---
+number:
+  - platform: template
+    id: test_channel
+    name: "${label_test_channel}"
+    web_server:
+      sorting_group_id: grp_test
+      sorting_weight: 1
+    entity_category: config
+    icon: mdi:numeric
+    min_value: 1
+    max_value: ${dmx_frame_channels}
+    step: 1
+    optimistic: true
+    initial_value: 1
+  - platform: template
+    id: test_value
+    name: "${label_test_value}"
+    web_server:
+      sorting_group_id: grp_test
+      sorting_weight: 2
+    entity_category: config
+    icon: mdi:tune-vertical
+    min_value: 0
+    max_value: 255
+    step: 1
+    optimistic: true
+    initial_value: 0
+    set_action:                 # only on user input, never at boot
+      - lambda: id(dmx).write_channel((uint16_t) id(test_channel).state, (uint8_t) x);
+
+light:
+  - platform: status_led
+    id: status_led_light
+    name: "${label_status_led}"
+    web_server:
+      sorting_group_id: grp_sys
+      sorting_weight: 1
+    entity_category: diagnostic
+    pin: ${status_led_pin}
+
+button:
+  - platform: restart
+    name: "${label_restart}"
+    web_server:
+      sorting_group_id: grp_sys
+      sorting_weight: 2
+  - platform: template
+    name: "${label_all_off}"
+    web_server:
+      sorting_group_id: grp_lights
+      sorting_weight: 9
+    icon: mdi:lightbulb-group-off
+    on_press:
+      - lambda: |-
+          for (auto *l : App.get_lights()) {
+            if (l == id(status_led_light)) continue;
+            l->turn_off().perform();
+          }
+
+sensor:
+  - platform: wifi_signal
+    name: "${label_wifi_signal}"
+    web_server:
+      sorting_group_id: grp_sys
+      sorting_weight: 3
+    update_interval: 60s
+  - platform: uptime
+    name: "${label_uptime}"
+    web_server:
+      sorting_group_id: grp_sys
+      sorting_weight: 4
+
+text_sensor:
+  - platform: wifi_info
+    ip_address:
+      name: "${label_ip}"
+      web_server:
+        sorting_group_id: grp_sys
+        sorting_weight: 5

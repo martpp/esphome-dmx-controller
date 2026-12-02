@@ -1,0 +1,132 @@
+# One DMX fixture: RGBW light + master dimmer + the fixture's own strobe / macro / speed channels.
+# Include once per fixture from your device file:
+#
+#   packages:
+#     fx1: !include
+#       file: dmx-controller/fixture-rgbw.yaml
+#       vars: {n: 1, address: 1, ch_dimmer: 1, ch_r: 2, ch_g: 3, ch_b: 4, ch_w: 5,
+#              ch_strobe: 6, ch_mode: 7, ch_speed: 8, dimmer_default: 255, mode_default: 0}
+#
+# vars:
+#   n              fixture number (1, 2, ...) -> entity names and ids fx<n>_*
+#   address        DMX start address set on the fixture (e.g. 1, 9, 17, 25)
+#   ch_*           channel number AS IN THE FIXTURE MANUAL (1 = first channel of the fixture);
+#                  the DMX channel sent is address + ch - 1
+#   dimmer_default, mode_default   raw value 0..255 after first boot (later values are restored)
+#
+# party.yaml expects fixtures 1..4 (ids fx1_light .. fx4_light).
+
+output:
+  - platform: dmx512
+    universe: dmx
+    id: fx${n}_r
+    channel: ${address + ch_r - 1}
+  - platform: dmx512
+    universe: dmx
+    id: fx${n}_g
+    channel: ${address + ch_g - 1}
+  - platform: dmx512
+    universe: dmx
+    id: fx${n}_b
+    channel: ${address + ch_b - 1}
+  - platform: dmx512
+    universe: dmx
+    id: fx${n}_w
+    channel: ${address + ch_w - 1}
+
+light:
+  - platform: rgbw
+    id: fx${n}_light
+    name: "${label_fixture} ${n}"
+    web_server:
+      sorting_group_id: grp_lights
+      sorting_weight: ${n}
+    red: fx${n}_r
+    green: fx${n}_g
+    blue: fx${n}_b
+    white: fx${n}_w
+    gamma_correct: 0          # fixtures apply their own dimming curve
+    color_interlock: false
+    default_transition_length: 300ms
+    restore_mode: RESTORE_DEFAULT_OFF
+    effects:
+      - strobe:
+          name: "${label_fx_strobe}"
+      - flicker:
+          name: "${label_fx_flicker}"
+      - random:
+          name: "${label_fx_random_slow}"
+          transition_length: 4s
+          update_interval: 5s
+      - random:
+          name: "${label_fx_random_fast}"
+          transition_length: 300ms
+          update_interval: 600ms
+      - pulse:
+          name: "${label_fx_pulse}"
+          transition_length: 1s
+          update_interval: 1s
+
+number:
+  - platform: template
+    id: fx${n}_dimmer
+    name: "${label_fixture} ${n} ${label_master}"
+    web_server:
+      sorting_group_id: grp_fx
+      sorting_weight: ${n * 10 + 3}
+    entity_category: config
+    icon: mdi:brightness-6
+    min_value: 0
+    max_value: 255
+    step: 1
+    optimistic: true
+    restore_value: true
+    initial_value: ${dimmer_default}
+    on_value:
+      - lambda: id(dmx).write_channel(${address + ch_dimmer - 1}, (uint8_t) x);
+  - platform: template
+    id: fx${n}_strobe
+    name: "${label_fixture} ${n} ${label_strobe}"
+    web_server:
+      sorting_group_id: grp_fx
+      sorting_weight: ${n * 10 + 1}
+    icon: mdi:flash
+    min_value: 0
+    max_value: 255
+    step: 1
+    optimistic: true
+    restore_value: false
+    initial_value: 0
+    on_value:
+      - lambda: id(dmx).write_channel(${address + ch_strobe - 1}, (uint8_t) x);
+  - platform: template
+    id: fx${n}_mode
+    name: "${label_fixture} ${n} ${label_macro}"
+    web_server:
+      sorting_group_id: grp_fx
+      sorting_weight: ${n * 10 + 2}
+    entity_category: config
+    icon: mdi:animation-play
+    min_value: 0
+    max_value: 255
+    step: 1
+    optimistic: true
+    restore_value: true
+    initial_value: ${mode_default}
+    on_value:
+      - lambda: id(dmx).write_channel(${address + ch_mode - 1}, (uint8_t) x);
+  - platform: template
+    id: fx${n}_speed
+    name: "${label_fixture} ${n} ${label_speed}"
+    web_server:
+      sorting_group_id: grp_fx
+      sorting_weight: ${n * 10 + 4}
+    icon: mdi:speedometer
+    min_value: 0
+    max_value: 255
+    step: 1
+    optimistic: true
+    restore_value: true
+    initial_value: 0
+    on_value:
+      - lambda: id(dmx).write_channel(${address + ch_speed - 1}, (uint8_t) x);

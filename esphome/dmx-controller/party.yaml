@@ -1,0 +1,170 @@
+# Party animation: slowly cross-fades through color presets (4 colors each = fixtures 1..4).
+# Control: switch "Party Animation" (e.g. from a Home Assistant party mode), numbers for fade / hold / brightness.
+# Runs entirely on the ESP, so fades stay smooth and in sync even when Home Assistant restarts.
+#
+# EDIT THE PRESETS below in party_apply, table P[][4] = {R, G, B, W} (0..255) for fixtures 1,2,3,4.
+# Patterns: ABAB = 1+3 / 2+4 share a color, AABB = 1+2 / 3+4, or four different colors.
+# Requires fixtures 1..4 (fixture-rgbw.yaml with n: 1..4).
+
+substitutions:
+  label_party: "Party Animation"
+  label_party_random: "Party Random Order"
+  label_party_fade: "Party Fade Time"
+  label_party_hold: "Party Hold Time"
+  label_party_brightness: "Party Brightness"
+
+globals:
+  - id: party_idx
+    type: int
+    initial_value: "-1"
+
+script:
+  - id: party_apply
+    mode: queued
+    then:
+      - lambda: |-
+          struct C { uint8_t r, g, b, w; };
+          // Saturated colors: white always 0, at most two color channels per color (anything else looks washed out).
+          static const C P[][4] = {
+            // 1 magenta / cyan (ABAB)
+            {{255,0,200,0}, {0,170,255,0}, {255,0,200,0}, {0,170,255,0}},
+            // 2 orange / violet (ABAB)
+            {{255,55,0,0}, {90,0,255,0}, {255,55,0,0}, {90,0,255,0}},
+            // 3 red / blue (AABB)
+            {{255,0,0,0}, {255,0,0,0}, {0,0,255,0}, {0,0,255,0}},
+            // 4 pink / orange / turquoise / violet (four colors)
+            {{255,0,90,0}, {255,70,0,0}, {0,255,140,0}, {110,0,255,0}},
+            // 5 green / magenta (ABAB)
+            {{0,255,0,0}, {255,0,190,0}, {0,255,0,0}, {255,0,190,0}},
+            // 6 amber / deep blue (ABBA)
+            {{255,95,0,0}, {0,20,255,0}, {0,20,255,0}, {255,95,0,0}},
+            // 7 sunset: red / orange / pink / violet
+            {{255,0,0,0}, {255,45,0,0}, {255,0,110,0}, {80,0,255,0}},
+            // 8 ice: cyan / deep blue (ABAB)
+            {{0,200,255,0}, {0,0,255,0}, {0,200,255,0}, {0,0,255,0}},
+            // 9 yellow / turquoise (AABB)
+            {{255,150,0,0}, {255,150,0,0}, {0,255,170,0}, {0,255,170,0}},
+            // 10 violet / red (ABAB)
+            {{130,0,255,0}, {255,0,20,0}, {130,0,255,0}, {255,0,20,0}},
+          };
+          const int N = sizeof(P) / sizeof(P[0]);
+          int next;
+          if (id(party_idx) < -1 || id(party_idx) >= N) id(party_idx) = -1;
+          if (id(party_random).state && N > 1) {
+            do { next = random_uint32() % N; } while (next == id(party_idx));
+          } else {
+            next = (id(party_idx) + 1) % N;
+          }
+          id(party_idx) = next;
+          light::LightState *L[4] = {id(fx1_light), id(fx2_light), id(fx3_light), id(fx4_light)};
+          const uint32_t fade_ms = (uint32_t) (id(party_fade).state * 1000.0f);
+          const float bri = id(party_brightness).state / 100.0f;
+          for (int i = 0; i < 4; i++) {
+            const C &c = P[next][i];
+            auto call = L[i]->make_call();
+            call.set_state(true);
+            call.set_effect("None");
+            call.set_color_mode(light::ColorMode::RGB_WHITE);
+            call.set_red(c.r / 255.0f);
+            call.set_green(c.g / 255.0f);
+            call.set_blue(c.b / 255.0f);
+            call.set_white(c.w / 255.0f);
+            call.set_brightness(bri);
+            call.set_transition_length(fade_ms);
+            call.perform();
+          }
+          ESP_LOGI("party", "Preset %d/%d (fade %u ms, %.0f %%)", next + 1, N, (unsigned) fade_ms, bri * 100.0f);
+
+  - id: party_loop
+    mode: restart
+    then:
+      - while:
+          condition:
+            switch.is_on: party_anim
+          then:
+            - script.execute: party_apply
+            - delay: !lambda "return (uint32_t) ((id(party_fade).state + id(party_hold).state) * 1000.0f);"
+
+switch:
+  - platform: template
+    id: party_anim
+    name: "${label_party}"
+    icon: mdi:party-popper
+    optimistic: true
+    restore_mode: ALWAYS_OFF
+    web_server:
+      sorting_group_id: grp_party
+      sorting_weight: 1
+    turn_on_action:
+      - lambda: |-
+          // fixture strobe / macros off, master up -> plain DMX colors
+          number::Number *S[4] = {id(fx1_strobe), id(fx2_strobe), id(fx3_strobe), id(fx4_strobe)};
+          number::Number *M[4] = {id(fx1_mode), id(fx2_mode), id(fx3_mode), id(fx4_mode)};
+          number::Number *D[4] = {id(fx1_dimmer), id(fx2_dimmer), id(fx3_dimmer), id(fx4_dimmer)};
+          for (int i = 0; i < 4; i++) {
+            S[i]->make_call().set_value(0).perform();
+            M[i]->make_call().set_value(0).perform();
+            if (D[i]->state < 1) D[i]->make_call().set_value(255).perform();
+          }
+    # start the loop AFTER the state change (turn_on_action runs while the switch is still OFF)
+    on_turn_on:
+      - script.execute: party_loop
+    on_turn_off:
+      - script.stop: party_loop
+  - platform: template
+    id: party_random
+    name: "${label_party_random}"
+    icon: mdi:shuffle-variant
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    web_server:
+      sorting_group_id: grp_party
+      sorting_weight: 5
+
+number:
+  - platform: template
+    id: party_fade
+    name: "${label_party_fade}"
+    icon: mdi:transition
+    entity_category: config
+    unit_of_measurement: s
+    min_value: 0.5
+    max_value: 60
+    step: 0.5
+    optimistic: true
+    restore_value: true
+    initial_value: 6
+    web_server:
+      sorting_group_id: grp_party
+      sorting_weight: 2
+  - platform: template
+    id: party_hold
+    name: "${label_party_hold}"
+    icon: mdi:timer-sand
+    entity_category: config
+    unit_of_measurement: s
+    min_value: 0
+    max_value: 300
+    step: 1
+    optimistic: true
+    restore_value: true
+    initial_value: 10
+    web_server:
+      sorting_group_id: grp_party
+      sorting_weight: 3
+  - platform: template
+    id: party_brightness
+    name: "${label_party_brightness}"
+    icon: mdi:brightness-percent
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 5
+    max_value: 100
+    step: 5
+    optimistic: true
+    restore_value: true
+    initial_value: 100
+    web_server:
+      sorting_group_id: grp_party
+      sorting_weight: 4
