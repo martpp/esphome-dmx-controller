@@ -8,7 +8,8 @@ slowly cross-fades all fixtures through color presets, and because it runs on th
 fades stay smooth and in sync.
 
 Built and tested with four inexpensive 8-channel RGBW PAR lights. The electronics cost a few euros,
-plus a DMX cable.
+plus a DMX cable. A snap-fit 3D printed case is on
+[MakerWorld](https://makerworld.com/en/models/3730205-esphome-dmx-controller-case-esp32-rs485#profileId-4289437).
 
 ![Wiring](docs/wiring.png)
 
@@ -198,7 +199,7 @@ the fixtures pick up the current state the moment they boot, because DMX is sent
 ## Enclosure
 
 A 3D printed enclosure and a small termination-plug cap are on MakerWorld:
-**[link follows]**
+**[ESPHome DMX Controller Case – ESP32 + RS485](https://makerworld.com/en/models/3730205-esphome-dmx-controller-case-esp32-rs485#profileId-4289437)**
 
 ![Enclosure](docs/enclosure.png)
 
